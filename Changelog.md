@@ -29,6 +29,106 @@ See [Roadmap](Roadmap) for detailed plans.
 
 ---
 
+## [0.3.0] - 2025-11-16 (Update v4)
+
+### Added
+
+- **New API Endpoints**
+  - `GET /projects/:ref/upgrade/status` - Project upgrade eligibility and status
+  - `GET /projects/:ref/health` - Health check for all Supabase services
+  - `GET /projects/:ref/supervisor` - Supervisor process status
+  - `GET /projects/:ref/analytics/endpoints/usage.api-counts` - Analytics usage data
+  - `GET /projects/:ref/analytics/endpoints/usage.api-requests-count` - Request count metrics
+  - `GET /platform/projects/:ref/analytics/endpoints/*` - Platform analytics endpoints
+  - `GET /platform/pg-meta/:ref/types` - PostgreSQL custom types metadata
+  - `GET /platform/pg-meta/:ref/publications` - PostgreSQL publications metadata
+  - `GET /platform/pg-meta/:ref/tables` - List database tables with columns
+  - `POST /platform/pg-meta/:ref/tables` - Create new database tables
+  - `PATCH /platform/pg-meta/:ref/tables` - Update table settings (RLS, comments)
+  - `DELETE /platform/pg-meta/:ref/tables` - Delete database tables
+  - `POST /platform/pg-meta/:ref/columns` - Add columns to tables
+
+- **Documentation**
+  - Comprehensive `PROJECT_ROADMAP.md` with 8-phase development plan
+  - Security assessment and vulnerability tracking
+  - Testing strategy and coverage targets (80%+)
+  - Production readiness checklist
+  - Timeline estimates (18-25 weeks to full production)
+
+- **Database Schema Enhancements**
+  - New migration `01_add_project_infrastructure.sql`
+  - Added `docker_compose_path` column for provisioning paths
+  - Added `docker_network_name` column for Docker networking
+  - Added `postgres_port`, `kong_http_port`, `kong_https_port` for port management
+  - Added `anon_key` and `service_role_key` columns for JWT storage
+  - Added `provisioned_at` timestamp column
+
+- **JWT Token Generation**
+  - Dynamic JWT token generation from project `jwt_secret`
+  - Support for `anon` and `service_role` token types
+  - 10-year token expiry (Supabase-compatible)
+  - Automatic token generation if not stored in database
+
+- **Infrastructure Components**
+  - Provisioner package stub for future implementation
+  - `utils.GenerateProjectRef()` for URL-friendly project references
+  - Proper nullable field handling with pgtype
+
+### Fixed
+
+- **Critical:** JavaScript `.split()` TypeError breaking Studio UI
+- **Critical:** API keys showing "a.b.c" placeholder instead of real JWT tokens
+- **Security:** Removed hardcoded secrets from repository (15 files with passwords, JWT secrets, API keys)
+- **Security:** Added `supa-manager/projects/` to `.gitignore` to prevent future leaks
+- Database schema mismatch causing undefined field errors
+- Nullable fields returning `null` instead of empty values in JSON
+- Missing API endpoints causing 404 errors in Studio
+- Build cache issues preventing code updates from being deployed
+- Database editor crashes when accessing tables view
+- Table creation, update, and deletion now functional (stub implementation)
+
+### Changed
+
+- **Go Version:** Upgraded from 1.21 to 1.24 with automatic toolchain selection
+- **Dependencies:** Updated Docker SDK and resolved dependency conflicts
+- **Architecture:** Merged Phase 2 provisioning design with interface-based provisioner
+- Updated all sqlc-generated queries to include new columns
+- Improved error handling for JWT generation
+- Enhanced API response consistency
+- Updated Docker build process for better layer management
+- API now uses `DockerProvisioner` implementation with Phase 2 interface
+
+### Known Issues
+
+- Analytics endpoints return mock/empty data (implementation pending Phase 3)
+- pg-meta endpoints return mock/empty responses (actual database operations in Phase 3/4)
+- Table and column operations don't persist to actual PostgreSQL databases yet
+- Missing pg-meta endpoints: schemas, functions, triggers, policies, roles, etc.
+- Zero test coverage - comprehensive testing suite needed (see PROJECT_ROADMAP.md)
+- pg-meta endpoints return empty arrays (database connection pending)
+- Provisioning is stub implementation only
+
+### Migration Guide
+
+```bash
+# Pull update-v4 branch
+git pull origin update-v4
+
+# Stop services
+docker compose down
+
+# Rebuild and restart (migration runs automatically)
+docker compose up -d --build
+
+# Verify Studio UI loads without errors
+```
+
+### Breaking Changes
+
+None - this is a backward-compatible update.
+
+---
+
 ## [0.2.0] - 2025-11-15
 
 ### Added
@@ -126,6 +226,7 @@ See [Roadmap](Roadmap) for detailed plans.
 
 | Version | Date | Key Features |
 |---------|------|--------------|
+| 0.3.0 | 2025-11-16 | Studio UI fixes, JWT generation, new API endpoints |
 | 0.2.0 | 2025-11-15 | Comprehensive documentation |
 | 0.1.0 | 2025-11-01 | Initial release with core features |
 | 0.0.1 | 2025-10-15 | Project initialization |
@@ -133,6 +234,38 @@ See [Roadmap](Roadmap) for detailed plans.
 ---
 
 ## Migration Guides
+
+### Upgrading from 0.2.0 to 0.3.0
+
+**Important:** This update includes database migrations. Backup your database first!
+
+```bash
+# Backup database
+docker compose exec database pg_dump -U supamanager supamanager > backup_$(date +%Y%m%d).sql
+
+# Pull latest code
+git checkout update-v4  # or merge the PR after approval
+git pull
+
+# Stop services
+docker compose down
+
+# Rebuild and restart (migration runs automatically)
+docker compose up -d --build
+
+# Verify Studio UI loads at http://localhost:3000
+# Check that API keys display properly (not "a.b.c")
+```
+
+**New columns added:** `docker_compose_path`, `docker_network_name`, `postgres_port`, `kong_http_port`, `kong_https_port`, `anon_key`, `service_role_key`, `provisioned_at`
+
+**Rollback if needed:**
+```bash
+git checkout main
+docker compose down
+docker compose up -d --build
+# Restore database from backup if necessary
+```
 
 ### Upgrading from 0.1.0 to 0.2.0
 
